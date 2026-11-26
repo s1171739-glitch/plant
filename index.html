@@ -199,7 +199,7 @@
                     <i data-lucide="check-circle-2" id="wateringReasonIcon" class="w-5 h-5 text-emerald-600 shrink-0 mt-0.5"></i>
                     <div class="text-xs sm:text-sm text-emerald-900">
                         <span class="font-bold">判定依据：</span>
-                        <span id="wateringRuleDetail">满足规则 2（土壤湿度 < 35%，高温 > 25°C，干燥 < 40%）</span>
+                        <span id="wateringRuleDetail">土壤湿度 < 35%，触发核心浇水阈值（当前温湿度匹配参考场景 #2）</span>
                     </div>
                 </div>
             </div>
@@ -267,8 +267,7 @@
                     </div>
                     <div class="flex justify-between text-[10px] text-slate-400 mt-1">
                         <span>0%</span>
-                        <span class="text-amber-600 font-medium">35%阈值</span>
-                        <span class="text-blue-600 font-medium">70%阈值</span>
+                        <span class="text-rose-600 font-bold">35% 浇水阈值</span>
                         <span>100%</span>
                     </div>
                 </div>
@@ -341,56 +340,49 @@
                 <div class="p-5 border-b border-slate-100 flex items-center justify-between">
                     <div class="flex items-center space-x-2">
                         <i data-lucide="table" class="w-5 h-5 text-emerald-600"></i>
-                        <h3 class="font-bold text-slate-800">浇水判定逻辑对照表</h3>
+                        <h3 class="font-bold text-slate-800">浇水判定与温湿度参考表</h3>
                     </div>
-                    <span class="text-xs text-slate-500">满足任意一行即触发“浇透”</span>
+                    <span class="text-xs font-medium text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">土壤湿度 &lt; 35% 即浇透</span>
                 </div>
                 
                 <div class="overflow-x-auto flex-grow">
                     <table class="w-full text-left border-collapse">
                         <thead>
                             <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
-                                <th class="py-3.5 px-4 font-bold">规则</th>
-                                <th class="py-3.5 px-4 font-bold">土壤湿度</th>
-                                <th class="py-3.5 px-4 font-bold">空气温度</th>
-                                <th class="py-3.5 px-4 font-bold">空气湿度</th>
+                                <th class="py-3.5 px-4 font-bold">参考场景</th>
+                                <th class="py-3.5 px-4 font-bold">土壤湿度 (决定条件)</th>
+                                <th class="py-3.5 px-4 font-bold">空气温度 (参考)</th>
+                                <th class="py-3.5 px-4 font-bold">空气湿度 (参考)</th>
                                 <th class="py-3.5 px-4 font-bold">怎么浇水</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 text-sm">
                             <tr id="ruleRow1" class="transition-colors">
                                 <td class="py-3.5 px-4 font-semibold text-slate-500">#1</td>
-                                <td class="py-3.5 px-4 font-medium">&lt; 35%</td>
-                                <td class="py-3.5 px-4 font-medium">&gt; 25°C</td>
-                                <td class="py-3.5 px-4 font-medium">&gt; 70%</td>
+                                <td class="py-3.5 px-4 font-bold text-teal-700">&lt; 35%</td>
+                                <td class="py-3.5 px-4 text-slate-600">&gt; 25°C</td>
+                                <td class="py-3.5 px-4 text-slate-600">&gt; 70%</td>
                                 <td class="py-3.5 px-4 font-bold text-emerald-600">✅ 浇透</td>
                             </tr>
                             <tr id="ruleRow2" class="transition-colors">
                                 <td class="py-3.5 px-4 font-semibold text-slate-500">#2</td>
-                                <td class="py-3.5 px-4 font-medium">&lt; 35%</td>
-                                <td class="py-3.5 px-4 font-medium">&gt; 25°C</td>
-                                <td class="py-3.5 px-4 font-medium">&lt; 40%</td>
+                                <td class="py-3.5 px-4 font-bold text-teal-700">&lt; 35%</td>
+                                <td class="py-3.5 px-4 text-slate-600">&gt; 25°C</td>
+                                <td class="py-3.5 px-4 text-slate-600">&lt; 40%</td>
                                 <td class="py-3.5 px-4 font-bold text-emerald-600">✅ 浇透</td>
                             </tr>
                             <tr id="ruleRow3" class="transition-colors">
                                 <td class="py-3.5 px-4 font-semibold text-slate-500">#3</td>
-                                <td class="py-3.5 px-4 font-medium">&lt; 35%</td>
-                                <td class="py-3.5 px-4 font-medium">15 ~ 25°C</td>
-                                <td class="py-3.5 px-4 font-medium">40% ~ 70%</td>
-                                <td class="py-3.5 px-4 font-bold text-emerald-600">✅ 浇透</td>
-                            </tr>
-                            <tr id="ruleRow4" class="transition-colors">
-                                <td class="py-3.5 px-4 font-semibold text-slate-500">#4</td>
-                                <td class="py-3.5 px-4 font-medium">&lt; 70%</td>
-                                <td class="py-3.5 px-4 font-medium">&gt; 25°C</td>
-                                <td class="py-3.5 px-4 font-medium">&lt; 40%</td>
+                                <td class="py-3.5 px-4 font-bold text-teal-700">&lt; 35%</td>
+                                <td class="py-3.5 px-4 text-slate-600">15 ~ 25°C</td>
+                                <td class="py-3.5 px-4 text-slate-600">40% ~ 70%</td>
                                 <td class="py-3.5 px-4 font-bold text-emerald-600">✅ 浇透</td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
                 <div class="p-3.5 bg-slate-50 text-xs text-slate-500 border-t border-slate-100">
-                    💡 提示：若当前传感器数值未命中上述 4 条规则中的任何一条，系统将判定为“暂时无需浇水”。
+                    💡 说明：只要<strong>土壤湿度 &lt; 35%</strong> 即直接触发“✅ 浇透”；空气温度与空气湿度仅作为环境参考指标，若匹配上表某一行则自动高亮提示。
                 </div>
             </div>
 
@@ -749,45 +741,35 @@
             document.getElementById('lastUpdatedTime').textContent = d.toLocaleTimeString('zh-CN', { hour12: false });
         }
 
-        // 核心判定算法：严格执行图片中的 4 条浇水规则
+        // 核心判定算法：只要土壤湿度 < 35% 就直接触发浇水；空气温湿度仅作参考场景匹配
         function evaluateWateringRules(soil, temp, hum) {
-            // 规则 1：土壤湿度 < 35% 且 空气温度 > 25°C 且 空气湿度 > 70%
-            if (soil < 35 && temp > 25 && hum > 70) {
+            if (soil < 35) {
+                let refIndex = 0;
+                let refNote = `土壤湿度 (${soil.toFixed(1)}%) < 35%，直接满足浇水条件（当前温湿度 ${temp.toFixed(1)}°C / ${hum.toFixed(1)}% 供参考）`;
+
+                // 检查是否恰好落在表格的 3 个温湿度参考区间内以便高亮提示
+                if (temp > 25 && hum > 70) {
+                    refIndex = 1;
+                    refNote = `土壤湿度 (${soil.toFixed(1)}%) < 35%，直接满足浇水条件（温湿度匹配参考场景 #1：高温高湿）`;
+                } else if (temp > 25 && hum < 40) {
+                    refIndex = 2;
+                    refNote = `土壤湿度 (${soil.toFixed(1)}%) < 35%，直接满足浇水条件（温湿度匹配参考场景 #2：高温干燥）`;
+                } else if ((temp >= 15 && temp <= 25) && (hum >= 40 && hum <= 70)) {
+                    refIndex = 3;
+                    refNote = `土壤湿度 (${soil.toFixed(1)}%) < 35%，直接满足浇水条件（温湿度匹配参考场景 #3：温湿度适宜）`;
+                }
+
                 return {
                     needWater: true,
-                    ruleIndex: 1,
-                    desc: '命中规则 #1：土壤湿度 < 35%，空气温度 > 25°C，空气湿度 > 70%（高温高湿缺水）'
-                };
-            }
-            // 规则 2：土壤湿度 < 35% 且 空气温度 > 25°C 且 空气湿度 < 40%
-            if (soil < 35 && temp > 25 && hum < 40) {
-                return {
-                    needWater: true,
-                    ruleIndex: 2,
-                    desc: '命中规则 #2：土壤湿度 < 35%，空气温度 > 25°C，空气湿度 < 40%（高温干燥缺水）'
-                };
-            }
-            // 规则 3：土壤湿度 < 35% 且 空气温度 15 ~ 25°C 且 空气湿度 40% ~ 70%
-            if (soil < 35 && (temp >= 15 && temp <= 25) && (hum >= 40 && hum <= 70)) {
-                return {
-                    needWater: true,
-                    ruleIndex: 3,
-                    desc: '命中规则 #3：土壤湿度 < 35%，空气温度 15~25°C，空气湿度 40%~70%（常规适宜温湿度下缺水）'
-                };
-            }
-            // 规则 4：土壤湿度 < 70% 且 空气温度 > 25°C 且 空气湿度 < 40%
-            if (soil < 70 && temp > 25 && hum < 40) {
-                return {
-                    needWater: true,
-                    ruleIndex: 4,
-                    desc: '命中规则 #4：土壤湿度 < 70%，空气温度 > 25°C，空气湿度 < 40%（高温干燥蒸发快，需提前补水）'
+                    ruleIndex: refIndex,
+                    desc: refNote
                 };
             }
 
             return {
                 needWater: false,
                 ruleIndex: 0,
-                desc: '当前土壤湿度与温湿度组合未触发任何缺水警戒线，植物水分状态良好。'
+                desc: `当前土壤湿度为 ${soil.toFixed(1)}%（≥ 35%），水分充足无需浇水（温湿度 ${temp.toFixed(1)}°C / ${hum.toFixed(1)}% 供参考）。`
             };
         }
 
@@ -837,27 +819,27 @@
             const wateringSubtitle = document.getElementById('wateringSubtitle');
             const wateringIconBg = document.getElementById('wateringIconBg');
             const wateringReasonBox = document.getElementById('wateringReasonBox');
-            const wateringRuleDetail = document.getElementById('wateringRuleDetail');
-
-            // 清除表格高亮
-            [1, 2, 3, 4].forEach(idx => {
+            // 清除表格高亮（仅 3 行参考规则）
+            [1, 2, 3].forEach(idx => {
                 const row = document.getElementById(`ruleRow${idx}`);
-                row.className = 'transition-colors hover:bg-slate-50';
+                if (row) row.className = 'transition-colors hover:bg-slate-50';
             });
 
             if (waterResult.needWater) {
                 wateringCard.className = 'bg-white rounded-3xl p-6 sm:p-7 border-2 border-emerald-500 water-glow transition-all duration-300 flex flex-col justify-between relative overflow-hidden';
                 wateringTitle.textContent = '✅ 需要浇水（浇透）';
                 wateringTitle.className = 'text-2xl sm:text-3xl font-extrabold text-emerald-700 tracking-tight';
-                wateringSubtitle.textContent = '检测到植物当前处于需水状态，请及时浇水直至盆底透水。';
+                wateringSubtitle.textContent = '检测到土壤湿度低于 35%，请及时为植物浇透水。';
                 wateringIconBg.className = 'w-16 h-16 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-lg';
                 wateringReasonBox.className = 'mt-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-start space-x-3';
                 wateringRuleDetail.textContent = waterResult.desc;
 
-                // 高亮对应规则行
-                const activeRow = document.getElementById(`ruleRow${waterResult.ruleIndex}`);
-                if (activeRow) {
-                    activeRow.className = 'bg-emerald-50/90 font-semibold text-emerald-900 ring-1 ring-inset ring-emerald-300';
+                // 若当前温湿度恰好匹配某一行参考场景，则高亮该行
+                if (waterResult.ruleIndex > 0) {
+                    const activeRow = document.getElementById(`ruleRow${waterResult.ruleIndex}`);
+                    if (activeRow) {
+                        activeRow.className = 'bg-emerald-50/90 font-semibold text-emerald-900 ring-1 ring-inset ring-emerald-300';
+                    }
                 }
             } else {
                 wateringCard.className = 'bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/90 transition-all duration-300 flex flex-col justify-between relative overflow-hidden';
