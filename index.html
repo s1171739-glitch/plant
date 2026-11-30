@@ -1,498 +1,1241 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>智能植物养护 IoT 监控看板</title>
-    <!-- 引入 Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- 引入 Google Fonts Inter & Noto Sans SC -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
-    <!-- 引入 Lucide 图标库 -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'Noto Sans SC', 'sans-serif'],
-                    },
-                    animation: {
-                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        /* 自定义平滑过渡与滚动条样式 */
-        body {
-            background-color: #f4f7f5;
-            color: #1e293b;
-        }
-        .lamp-glow {
-            box-shadow: 0 0 35px -5px rgba(245, 158, 11, 0.45);
-        }
-        .water-glow {
-            box-shadow: 0 0 35px -5px rgba(16, 185, 129, 0.35);
-        }
-        input[type="range"] {
-            accent-color: #10b981;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>智能植物养护监控看板 - ThingSpeak IoT</title>
+  <style>
+    :root {
+      --bg-page: #f4f7f5;
+      --bg-card: #ffffff;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --border-light: #e2e8f0;
+      --primary: #10b981;
+      --primary-dark: #059669;
+      --primary-light: #ecfdf5;
+      --amber: #f59e0b;
+      --amber-dark: #d97706;
+      --amber-light: #fffbeb;
+      --slate: #475569;
+      --slate-light: #f1f5f9;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.06);
+      --radius-lg: 20px;
+      --radius-md: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 顶部导航栏 */
+    .navbar {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border-light);
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-logo {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.28);
+      flex-shrink: 0;
+    }
+
+    .brand-title h1 {
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: -0.01em;
+    }
+
+    .brand-title p {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      background: var(--amber-light);
+      color: var(--amber-dark);
+      border: 1px solid #fde68a;
+    }
+
+    .status-pill.live {
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      border-color: #a7f3d0;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .btn-outline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border-light);
+      background: #fff;
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-outline:hover {
+      background: #f8fafc;
+      border-color: #cbd5e1;
+    }
+
+    /* 主体容器 */
+    .container {
+      max-width: 1200px;
+      width: 100%;
+      margin: 28px auto;
+      padding: 0 24px;
+      flex: 1;
+    }
+
+    /* 连接设置卡片 */
+    .config-card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 22px 26px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border-light);
+      margin-bottom: 24px;
+    }
+
+    .config-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .config-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .sync-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .auto-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      background: #f8fafc;
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      color: var(--text-main);
+      font-weight: 500;
+    }
+
+    .config-form {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr auto auto auto;
+      gap: 14px;
+      align-items: end;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .form-group label span {
+      color: #ef4444;
+    }
+
+    .form-group label small {
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    .input-box {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 11px;
+      font-size: 14px;
+      color: var(--text-main);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .input-box:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.12);
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 20px;
+      border-radius: 11px;
+      border: none;
+      background: var(--primary-dark);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      height: 41px;
+    }
+
+    .btn-primary:hover {
+      background: #047857;
+    }
+
+    .btn-demo {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: 11px;
+      border: 1px solid #fde68a;
+      background: var(--amber-light);
+      color: var(--amber-dark);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      height: 41px;
+      transition: all 0.2s;
+    }
+
+    .btn-demo:hover {
+      background: #fef3c7;
+    }
+
+    .btn-icon {
+      width: 41px;
+      height: 41px;
+      border-radius: 11px;
+      border: 1px solid var(--border-light);
+      background: #f8fafc;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-icon:hover {
+      background: #f1f5f9;
+      color: var(--text-main);
+    }
+
+    /* 字段映射折叠面板 */
+    .field-mapper {
+      display: none;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px dashed var(--border-light);
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .field-mapper.open {
+      display: grid;
+    }
+
+    .field-mapper select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      font-size: 13px;
+      background: #fff;
+    }
+
+    /* 核心状态双卡片 */
+    .decision-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+
+    .decision-card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 26px 28px;
+      border: 2px solid var(--border-light);
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: all 0.3s ease;
+    }
+
+    .decision-card.water-needed {
+      border-color: #6ee7b7;
+      background: linear-gradient(180deg, #f0fdf4 0%, #ffffff 45%);
+    }
+
+    .decision-card.water-ok {
+      border-color: #e2e8f0;
+    }
+
+    .decision-card.light-on {
+      border-color: #fcd34d;
+      background: linear-gradient(180deg, #fffbeb 0%, #ffffff 45%);
+    }
+
+    .decision-card.light-off {
+      border-color: #cbd5e1;
+      background: linear-gradient(180deg, #f8fafc 0%, #ffffff 45%);
+    }
+
+    .decision-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+    }
+
+    .badge-tag {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+
+    .tag-green {
+      background: #d1fae5;
+      color: #065f46;
+    }
+
+    .tag-slate {
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    .tag-amber {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .decision-headline {
+      font-size: 26px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .headline-green { color: #059669; }
+    .headline-slate { color: #334155; }
+    .headline-amber { color: #d97706; }
+
+    .decision-desc {
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    .hero-icon-box {
+      width: 64px;
+      height: 64px;
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #fff;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.12);
+    }
+
+    .icon-bg-green {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      box-shadow: 0 8px 18px rgba(16, 185, 129, 0.28);
+    }
+
+    .icon-bg-teal {
+      background: linear-gradient(135deg, #14b8a6 0%, #0d9488 100%);
+    }
+
+    .icon-bg-amber {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      box-shadow: 0 8px 18px rgba(245, 158, 11, 0.28);
+    }
+
+    .icon-bg-dark {
+      background: linear-gradient(135deg, #475569 0%, #334155 100%);
+      box-shadow: 0 8px 18px rgba(71, 85, 105, 0.25);
+    }
+
+    .decision-note {
+      margin-top: 20px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .note-green {
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+    }
+
+    .note-slate {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      color: #475569;
+    }
+
+    .note-amber {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+    }
+
+    /* 实时传感器数据行 */
+    .sensors-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+
+    .sensor-card {
+      background: var(--bg-card);
+      border-radius: 16px;
+      padding: 18px 20px;
+      border: 1px solid var(--border-light);
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sensor-info .s-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .sensor-info .s-val {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .sensor-info .s-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .sensor-badge-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 底部规则对照双表 */
+    .rules-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+
+    .table-card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      border: 1px solid var(--border-light);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .table-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .table-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .table-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th {
+      background: #f8fafc;
+      color: var(--text-muted);
+      font-weight: 600;
+      text-align: center;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    td {
+      text-align: center;
+      padding: 11px 8px;
+      border-bottom: 1px solid #f1f5f9;
+      color: var(--text-main);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr.active-water-row {
+      background-color: #d1fae5;
+      font-weight: 700;
+      color: #065f46;
+    }
+
+    tr.active-light-on-row {
+      background-color: #fef3c7;
+      font-weight: 700;
+      color: #92400e;
+    }
+
+    tr.active-light-off-row {
+      background-color: #e2e8f0;
+      font-weight: 700;
+      color: #1e293b;
+    }
+
+    /* 本地调试模拟器栏 */
+    .simulator-bar {
+      background: var(--bg-card);
+      border-radius: 16px;
+      padding: 16px 22px;
+      border: 1px dashed #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .sim-controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 13px;
+    }
+
+    .sim-controls label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 500;
+    }
+
+    .sim-controls input[type="number"] {
+      width: 68px;
+      padding: 5px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+
+    .sim-controls select {
+      padding: 5px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 13px;
+      background: #fff;
+    }
+
+    /* 页脚 */
+    footer {
+      border-top: 1px solid var(--border-light);
+      background: #fff;
+      padding: 16px 32px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 960px) {
+      .config-form {
+        grid-template-columns: 1fr;
+      }
+      .decision-grid,
+      .rules-grid {
+        grid-template-columns: 1fr;
+      }
+      .sensors-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 540px) {
+      .sensors-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
 </head>
-<body class="min-h-screen flex flex-col antialiased selection:bg-emerald-200 selection:text-emerald-900">
+<body>
 
-    <!-- 顶部导航栏 -->
-    <header class="bg-white/80 backdrop-blur-md border-b border-emerald-100 sticky top-0 z-30">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <div class="flex items-center space-x-3">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-md">
-                    <i data-lucide="sprout" class="w-6 h-6"></i>
-                </div>
-                <div>
-                    <h1 class="text-lg sm:text-xl font-bold text-slate-800 tracking-tight">智能植物养护监控看板</h1>
-                    <p class="text-xs text-slate-500 hidden sm:block">ThingSpeak 物联网环境监测与自动决策系统</p>
-                </div>
-            </div>
+  <!-- 顶部导航 -->
+  <header class="navbar">
+    <div class="brand">
+      <!-- 替换红框1：高清植物嫩芽SVG图标 -->
+      <div class="brand-logo" aria-label="植物监控徽标">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M7 20h10"/>
+          <path d="M10 20c5.5-2.5.8-6.4 3-10"/>
+          <path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/>
+          <path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/>
+        </svg>
+      </div>
+      <div class="brand-title">
+        <h1>智能植物养护监控看板</h1>
+        <p>ThingSpeak 物联网环境监测与自动决策系统</p>
+      </div>
+    </div>
 
-            <!-- 状态指示器与快捷切换 -->
-            <div class="flex items-center space-x-2 sm:space-x-4">
-                <div id="connectionBadge" class="flex items-center space-x-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
-                    <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-                    <span id="connectionStatusText">演示模式</span>
-                </div>
-                <button onclick="toggleConfigPanel()" class="p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors flex items-center space-x-1 text-sm font-medium border border-slate-200 bg-white">
-                    <i data-lucide="settings" class="w-4 h-4"></i>
-                    <span class="hidden md:inline">数据源配置</span>
-                </button>
-            </div>
+    <div class="nav-actions">
+      <div id="connStatusPill" class="status-pill">
+        <span class="dot"></span>
+        <span id="connStatusText">演示模式</span>
+      </div>
+      <button class="btn-outline" onclick="toggleConfigPanel()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+        </svg>
+        数据源配置
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ThingSpeak 连接配置卡片 -->
+    <section id="configCard" class="config-card">
+      <div class="config-header">
+        <div class="config-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+          </svg>
+          ThingSpeak Channel 连接设置
         </div>
-    </header>
-
-    <!-- 主内容区域 -->
-    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-
-        <!-- 全局提示消息框（替代 alert） -->
-        <div id="toastBox" class="hidden fixed bottom-5 right-5 z-50 max-w-sm bg-slate-800 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center space-x-3 transition-all duration-300">
-            <i data-lucide="info" class="w-5 h-5 text-emerald-400 shrink-0"></i>
-            <span id="toastMessage" class="text-sm">消息提示</span>
+        <div class="sync-meta">
+          <span>最后更新：<strong id="lastUpdateTime">--:--:--</strong></span>
+          <span class="auto-badge">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+            每15秒自动刷新
+          </span>
         </div>
+      </div>
 
-        <!-- 1. ThingSpeak 连接配置面板 -->
-        <section id="configPanel" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 transition-all">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
-                <div class="flex items-center space-x-2">
-                    <i data-lucide="radio" class="w-5 h-5 text-emerald-600"></i>
-                    <h2 class="font-bold text-slate-800">ThingSpeak Channel 连接设置</h2>
-                </div>
-                <div class="flex items-center space-x-3 text-xs text-slate-500">
-                    <span>最后更新: <strong id="lastUpdatedTime" class="text-slate-700">--:--:--</strong></span>
-                    <label class="inline-flex items-center cursor-pointer space-x-1.5 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200">
-                        <input type="checkbox" id="autoRefreshToggle" class="rounded text-emerald-600 focus:ring-emerald-500" checked>
-                        <span class="font-medium text-slate-700">每15秒自动刷新</span>
-                    </label>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 pt-4">
-                <!-- Channel ID -->
-                <div class="md:col-span-3">
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Channel ID <span class="text-rose-500">*</span></label>
-                    <input type="text" id="channelIdInput" placeholder="例如: 2489123" 
-                        class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition">
-                </div>
-                <!-- Read API Key -->
-                <div class="md:col-span-4">
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Read API Key <span class="text-slate-400 font-normal">(公开频道可留空)</span></label>
-                    <input type="text" id="apiKeyInput" placeholder="例如: XXXXXXXXXXXXXXXX" 
-                        class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition">
-                </div>
-                <!-- 操作按钮组 -->
-                <div class="md:col-span-5 flex flex-wrap items-end gap-2">
-                    <button onclick="connectThingSpeak()" class="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-medium px-4 py-2 rounded-xl text-sm transition flex items-center justify-center space-x-1.5 shadow-sm">
-                        <i data-lucide="refresh-cw" id="refreshIcon" class="w-4 h-4"></i>
-                        <span>连接并刷新</span>
-                    </button>
-                    <button onclick="enableDemoMode()" class="flex-1 sm:flex-none bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-medium px-4 py-2 rounded-xl text-sm transition flex items-center justify-center space-x-1.5">
-                        <i data-lucide="play-circle" class="w-4 h-4"></i>
-                        <span>演示模式</span>
-                    </button>
-                    <button onclick="toggleFieldMapping()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-3 py-2 rounded-xl text-sm transition flex items-center justify-center" title="自定义 Field 映射">
-                        <i data-lucide="sliders" class="w-4 h-4"></i>
-                    </button>
-                </div>
-            </div>
-
-            <!-- 高级字段映射配置（默认折叠） -->
-            <div id="fieldMappingArea" class="hidden mt-4 pt-4 border-t border-slate-100 bg-slate-50/70 p-4 rounded-xl">
-                <div class="flex items-center justify-between mb-3">
-                    <span class="text-xs font-bold text-slate-700">传感器 Field 字段映射（支持连接后自动匹配名称）</span>
-                    <button onclick="resetFieldMapping()" class="text-xs text-emerald-600 hover:underline">恢复默认 (1~4)</button>
-                </div>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div>
-                        <label class="block text-xs text-slate-500 mb-1">空气温度 (Temperature)</label>
-                        <select id="mapTemp" onchange="saveAndRecalculate()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium">
-                            <option value="field1" selected>Field 1</option>
-                            <option value="field2">Field 2</option>
-                            <option value="field3">Field 3</option>
-                            <option value="field4">Field 4</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs text-slate-500 mb-1">空气湿度 (Humidity)</label>
-                        <select id="mapHum" onchange="saveAndRecalculate()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium">
-                            <option value="field1">Field 1</option>
-                            <option value="field2" selected>Field 2</option>
-                            <option value="field3">Field 3</option>
-                            <option value="field4">Field 4</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs text-slate-500 mb-1">补光灯信号 (Light 1/0)</label>
-                        <select id="mapLight" onchange="saveAndRecalculate()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium">
-                            <option value="field1">Field 1</option>
-                            <option value="field2">Field 2</option>
-                            <option value="field3" selected>Field 3</option>
-                            <option value="field4">Field 4</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs text-slate-500 mb-1">土壤湿度 (Soil Moisture)</label>
-                        <select id="mapSoil" onchange="saveAndRecalculate()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium">
-                            <option value="field1">Field 1</option>
-                            <option value="field2">Field 2</option>
-                            <option value="field3">Field 3</option>
-                            <option value="field4" selected>Field 4</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- 2. 核心决策状态大卡片（浇水状态 & 补光灯状态） -->
-        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            
-            <!-- 浇水状态主卡片 -->
-            <div id="wateringCard" class="bg-white rounded-3xl p-6 sm:p-7 border-2 border-emerald-500/30 transition-all duration-300 flex flex-col justify-between relative overflow-hidden">
-                <div class="flex items-start justify-between gap-4">
-                    <div>
-                        <span class="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 mb-3">
-                            <i data-lucide="droplets" class="w-3.5 h-3.5"></i>
-                            <span>智能灌溉决策</span>
-                        </span>
-                        <h3 id="wateringTitle" class="text-2xl sm:text-3xl font-extrabold text-emerald-700 tracking-tight">
-                            ✅ 需要浇水（浇透）
-                        </h3>
-                        <p id="wateringSubtitle" class="text-sm text-slate-600 mt-2 leading-relaxed">
-                            当前环境满足浇水条件，请及时为植物浇透水。
-                        </p>
-                    </div>
-                    <div id="wateringIconBg" class="w-16 h-16 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-lg">
-                        <i data-lucide="cloud-rain" class="w-8 h-8"></i>
-                    </div>
-                </div>
-
-                <!-- 触发规则详细说明条 -->
-                <div id="wateringReasonBox" class="mt-6 p-4 rounded-2xl bg-emerald-50/90 border border-emerald-200/80 flex items-start space-x-3">
-                    <i data-lucide="check-circle-2" id="wateringReasonIcon" class="w-5 h-5 text-emerald-600 shrink-0 mt-0.5"></i>
-                    <div class="text-xs sm:text-sm text-emerald-900">
-                        <span class="font-bold">判定依据：</span>
-                        <span id="wateringRuleDetail">土壤湿度 < 35%，触发核心浇水阈值（当前温湿度匹配参考场景 #2）</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 补光灯状态主卡片 -->
-            <div id="lightCard" class="bg-white rounded-3xl p-6 sm:p-7 border-2 border-amber-400/50 transition-all duration-300 flex flex-col justify-between relative overflow-hidden">
-                <div class="flex items-start justify-between gap-4">
-                    <div>
-                        <span id="lightBadge" class="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 mb-3">
-                            <i data-lucide="sun" class="w-3.5 h-3.5"></i>
-                            <span>LED 植物补光系统 · micro:bit 联动</span>
-                        </span>
-                        <h3 id="lightTitle" class="text-2xl sm:text-3xl font-extrabold text-amber-600 tracking-tight">
-                            💡 已开灯（补光中）
-                        </h3>
-                        <p id="lightSubtitle" class="text-sm text-slate-600 mt-2 leading-relaxed">
-                            接收到 micro:bit 信号 1：当前今日自然光照不足 10 小时（如阴雨天或冬季），已自动开启人工补光灯。
-                        </p>
-                    </div>
-                    <div id="lightIconBg" class="w-16 h-16 rounded-2xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-lg">
-                        <i data-lucide="lightbulb" class="w-8 h-8"></i>
-                    </div>
-                </div>
-
-                <!-- 10小时每日光照策略说明栏 -->
-                <div id="lightRuleBox" class="mt-6 p-4 rounded-2xl bg-amber-50/80 border border-amber-200/80 flex items-start space-x-3">
-                    <i data-lucide="info" id="lightRuleIcon" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
-                    <div class="text-xs sm:text-sm text-slate-700 leading-relaxed">
-                        <span class="font-bold text-slate-800">补光规则：</span>每日需保证 <strong class="text-amber-700">10 小时</strong>光照，光照不足时自动开灯（信号 1），光照充足时关灯（信号 0）。
-                    </div>
-                </div>
-            </div>
-
-        </section>
-
-    </main>
-
-    <!-- 页脚 -->
-    <footer class="bg-white border-t border-slate-200/70 py-4 mt-8">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-2">
-            <span>智能植物养护监控系统 · 基于 ThingSpeak API 实时数据驱动</span>
-            <span>补光规则：每日需保证 10 小时光照（信号 1 = 开灯补光 / 信号 0 = 关灯）</span>
+      <div class="config-form">
+        <div class="form-group">
+          <label>Channel ID <span>*</span></label>
+          <input id="channelIdInput" class="input-box" type="text" placeholder="例如: 2489123" />
         </div>
-    </footer>
+        <div class="form-group">
+          <label>Read API Key <small>(公开频道可留空)</small></label>
+          <input id="apiKeyInput" class="input-box" type="text" placeholder="例如: XXXXXXXXXXXXXXXX" />
+        </div>
+        <button class="btn-primary" onclick="connectThingSpeak()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>
+          </svg>
+          连接并刷新
+        </button>
+        <button class="btn-demo" onclick="switchToDemo()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="5 3 19 12 5 21 5 3"/>
+          </svg>
+          演示模式
+        </button>
+        <button class="btn-icon" title="自定义 Field 字段顺序" onclick="toggleFieldMapper()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>
+          </svg>
+        </button>
+      </div>
 
-    <script>
-        // 初始化 Lucide 图标
-        lucide.createIcons();
+      <!-- 自定义字段映射 -->
+      <div id="fieldMapper" class="field-mapper">
+        <div class="form-group">
+          <label>Temperature (温度)</label>
+          <select id="mapTemp" onchange="saveFieldMapping()">
+            <option value="field1" selected>Field 1</option>
+            <option value="field2">Field 2</option>
+            <option value="field3">Field 3</option>
+            <option value="field4">Field 4</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Humidity (空气湿度)</label>
+          <select id="mapHumi" onchange="saveFieldMapping()">
+            <option value="field1">Field 1</option>
+            <option value="field2" selected>Field 2</option>
+            <option value="field3">Field 3</option>
+            <option value="field4">Field 4</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Light (光照开关 0/1)</label>
+          <select id="mapLight" onchange="saveFieldMapping()">
+            <option value="field1">Field 1</option>
+            <option value="field2">Field 2</option>
+            <option value="field3" selected>Field 3</option>
+            <option value="field4">Field 4</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Soil Moisture (土壤湿度)</label>
+          <select id="mapSoil" onchange="saveFieldMapping()">
+            <option value="field1">Field 1</option>
+            <option value="field2">Field 2</option>
+            <option value="field3">Field 3</option>
+            <option value="field4" selected>Field 4</option>
+          </select>
+        </div>
+      </div>
+    </section>
 
-        // 全局状态管理
-        let appState = {
-            mode: 'demo', // 'live' 或 'demo'
-            channelId: '',
-            apiKey: '',
-            mapping: {
-                temp: 'field1',
-                hum: 'field2',
-                light: 'field3',
-                soil: 'field4'
-            },
-            data: {
-                temp: 27.5,
-                hum: 36.0,
-                light: 1,
-                soil: 28.0
-            },
-            refreshTimer: null
-        };
-// ... existing code ... -->
-                appState.data.temp = isNaN(tempVal) ? 0 : tempVal;
-                appState.data.hum = isNaN(humVal) ? 0 : humVal;
-                appState.data.light = (!isNaN(lightVal) && lightVal >= 1) ? 1 : 0;
-                appState.data.soil = isNaN(soilVal) ? 0 : soilVal;
+    <!-- 核心决策双卡片 -->
+    <section class="decision-grid">
+      <!-- 左侧：浇水判定卡片 -->
+      <div id="waterCard" class="decision-card water-needed">
+        <div class="decision-top">
+          <div>
+            <span id="waterTag" class="badge-tag tag-green">智能灌溉决策</span>
+            <div id="waterHeadline" class="decision-headline headline-green">
+              <span>✅ 需要浇水（浇透）</span>
+            </div>
+            <p id="waterDesc" class="decision-desc">当前土壤湿度低于 35%，满足浇水条件，请及时为植物浇透水。</p>
+          </div>
+          <!-- 替换红框2：高清动态水滴/绿叶 SVG 图标 -->
+          <div id="waterHeroIcon" class="hero-icon-box icon-bg-green">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+            </svg>
+          </div>
+        </div>
+        <div id="waterNote" class="decision-note note-green">
+          <strong>判定依据：</strong> 土壤湿度 &lt; 35%，触发核心浇水阈值（空气温湿度仅作环境参考）。
+        </div>
+      </div>
 
-                // 更新连接状态徽章
-                updateConnectionBadge('live', json.channel?.name || `Channel #${appState.channelId}`);
-                updateTimestamp(latestFeed.created_at);
-                syncSimulatorWithData();
-                updateDashboardUI();
+      <!-- 右侧：补光灯判定卡片（0=开灯，1=关灯） -->
+      <div id="lightCard" class="decision-card light-on">
+        <div class="decision-top">
+          <div>
+            <span id="lightTag" class="badge-tag tag-amber">LED 植物补光系统 · micro:bit 联动</span>
+            <div id="lightHeadline" class="decision-headline headline-amber">
+              <span>💡 已开灯（补光中）</span>
+            </div>
+            <p id="lightDesc" class="decision-desc">接收到 micro:bit 信号 0：当前今日自然光照不足 10 小时（如阴雨天或冬季），已自动开启人工补光灯。</p>
+          </div>
+          <!-- 替换红框3：高清太阳/月亮 SVG 图标 -->
+          <div id="lightHeroIcon" class="hero-icon-box icon-bg-amber">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+            </svg>
+          </div>
+        </div>
+        <div id="lightNote" class="decision-note note-amber">
+          <strong>补光规则：</strong> 每日需保证 <strong>10 小时</strong>光照，自然光照不足时自动开灯（信号 <strong>0</strong>），光照充足时关灯（信号 <strong>1</strong>）。
+        </div>
+      </div>
+    </section>
 
-                if (!isSilent) {
-                    showToast(`成功连接到 ThingSpeak (${json.channel?.name || appState.channelId})`);
-                }
-            } catch (error) {
-                console.error('ThingSpeak 连接失败:', error);
-                updateConnectionBadge('error', '连接失败');
-                showToast(`连接失败: ${error.message}`);
-            } finally {
-                refreshIcon.classList.remove('animate-spin');
-            }
+    <!-- 四个传感器实时数值卡片 -->
+    <section class="sensors-grid">
+      <div class="sensor-card">
+        <div class="sensor-info">
+          <div class="s-label">土壤湿度 (Soil Moisture)</div>
+          <div id="valSoil" class="s-val">28.0%</div>
+          <div class="s-sub">决定浇水（&lt;35% 浇透）</div>
+        </div>
+        <div class="sensor-badge-icon" style="background:#ecfdf5; color:#059669;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="sensor-card">
+        <div class="sensor-info">
+          <div class="s-label">光照信号 (Light)</div>
+          <div id="valLight" class="s-val">0 (开灯)</div>
+          <div class="s-sub">0 = 开灯补光 / 1 = 关灯</div>
+        </div>
+        <div class="sensor-badge-icon" style="background:#fffbeb; color:#d97706;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="sensor-card">
+        <div class="sensor-info">
+          <div class="s-label">空气温度 (Temperature)</div>
+          <div id="valTemp" class="s-val">26.5°C</div>
+          <div class="s-sub">环境参考指标</div>
+        </div>
+        <div class="sensor-badge-icon" style="background:#fef2f2; color:#dc2626;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="sensor-card">
+        <div class="sensor-info">
+          <div class="s-label">空气湿度 (Humidity)</div>
+          <div id="valHumi" class="s-val">36.0%</div>
+          <div class="s-sub">环境参考指标</div>
+        </div>
+        <div class="sensor-badge-icon" style="background:#eff6ff; color:#2563eb;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 底部逻辑对照双表格 -->
+    <section class="rules-grid">
+      <!-- 表格1：浇水判定逻辑表 -->
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+            </svg>
+            智能浇水判定规则表
+          </div>
+          <span class="table-hint">核心条件：土壤湿度 &lt; 35%</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>土壤湿度（决定条件）</th>
+              <th>空气温度（参考）</th>
+              <th>空气湿度（参考）</th>
+              <th>怎么浇水</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr id="waterRule0">
+              <td><strong>&lt; 35%</strong></td>
+              <td>&gt; 25°C</td>
+              <td>&gt; 70%</td>
+              <td>✅ 浇透</td>
+            </tr>
+            <tr id="waterRule1">
+              <td><strong>&lt; 35%</strong></td>
+              <td>&gt; 25°C</td>
+              <td>&lt; 40%</td>
+              <td>✅ 浇透</td>
+            </tr>
+            <tr id="waterRule2">
+              <td><strong>&lt; 35%</strong></td>
+              <td>15 ~ 25°C</td>
+              <td>40% ~ 70%</td>
+              <td>✅ 浇透</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 表格2：人工补光灯判定逻辑表（0开灯 / 1关灯） -->
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+            </svg>
+            人工补光灯（LED）判定规则表
+          </div>
+          <span class="table-hint">每日光照目标：10 小时</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Light 信号</th>
+              <th>自然光照条件</th>
+              <th>补光灯状态</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr id="lightRuleOn">
+              <td><strong>0</strong></td>
+              <td>阴雨天 / 冬季（日照 &lt; 10小时）</td>
+              <td>💡 已开灯（补光中）</td>
+            </tr>
+            <tr id="lightRuleOff">
+              <td><strong>1</strong></td>
+              <td>自然光照充足（日照 ≥ 10小时）</td>
+              <td>🌑 已关灯</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 本地模拟器（方便无硬件时测试状态切换） -->
+    <section class="simulator-bar">
+      <div style="font-size:13px; font-weight:700; color:#475569; display:flex; align-items:center; gap:6px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+        </svg>
+        本地测试模拟器：
+      </div>
+      <div class="sim-controls">
+        <label>土壤湿度(%): <input id="simSoil" type="number" value="28" min="0" max="100" onchange="runSimulator()"></label>
+        <label>温度(°C): <input id="simTemp" type="number" value="26.5" step="0.5" onchange="runSimulator()"></label>
+        <label>空气湿度(%): <input id="simHumi" type="number" value="36" min="0" max="100" onchange="runSimulator()"></label>
+        <label>Light信号:
+          <select id="simLight" onchange="runSimulator()">
+            <option value="0" selected>0（开灯补光）</option>
+            <option value="1">1（关灯）</option>
+          </select>
+        </label>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>智能植物养护监控系统 · 基于 ThingSpeak API 实时数据驱动</span>
+    <span>补光规则：每日需保证 10 小时光照（信号 0 = 开灯补光 / 信号 1 = 关灯）</span>
+  </footer>
+
+  <script>
+    // SVG 图标常量（内联矢量，永不丢失）
+    const SVG_DROP = `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>`;
+    const SVG_LEAF = `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>`;
+    const SVG_SUN = `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`;
+    const SVG_MOON = `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`;
+
+    let refreshTimer = null;
+    let isDemoMode = true;
+
+    // 初始化读取本地保存的设置
+    window.addEventListener('DOMContentLoaded', () => {
+      const savedId = localStorage.getItem('ts_channel_id') || '';
+      const savedKey = localStorage.getItem('ts_read_key') || '';
+      const savedMap = JSON.parse(localStorage.getItem('ts_field_map') || 'null');
+
+      if (savedMap) {
+        document.getElementById('mapTemp').value = savedMap.temp || 'field1';
+        document.getElementById('mapHumi').value = savedMap.humi || 'field2';
+        document.getElementById('mapLight').value = savedMap.light || 'field3';
+        document.getElementById('mapSoil').value = savedMap.soil || 'field4';
+      }
+
+      if (savedId) {
+        document.getElementById('channelIdInput').value = savedId;
+        document.getElementById('apiKeyInput').value = savedKey;
+        connectThingSpeak();
+      } else {
+        runSimulator();
+      }
+    });
+
+    function toggleConfigPanel() {
+      const card = document.getElementById('configCard');
+      card.style.display = card.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function toggleFieldMapper() {
+      document.getElementById('fieldMapper').classList.toggle('open');
+    }
+
+    function saveFieldMapping() {
+      const map = {
+        temp: document.getElementById('mapTemp').value,
+        humi: document.getElementById('mapHumi').value,
+        light: document.getElementById('mapLight').value,
+        soil: document.getElementById('mapSoil').value
+      };
+      localStorage.setItem('ts_field_map', JSON.stringify(map));
+      if (!isDemoMode) fetchThingSpeakData();
+    }
+
+    function connectThingSpeak() {
+      const channelId = document.getElementById('channelIdInput').value.trim();
+      const apiKey = document.getElementById('apiKeyInput').value.trim();
+
+      if (!channelId) {
+        alert('请先输入 ThingSpeak 的 Channel ID！');
+        return;
+      }
+
+      localStorage.setItem('ts_channel_id', channelId);
+      localStorage.setItem('ts_read_key', apiKey);
+      isDemoMode = false;
+
+      const pill = document.getElementById('connStatusPill');
+      pill.classList.add('live');
+      document.getElementById('connStatusText').textContent = `已连接频道 #${channelId}`;
+
+      fetchThingSpeakData();
+      if (refreshTimer) clearInterval(refreshTimer);
+      refreshTimer = setInterval(fetchThingSpeakData, 15000);
+    }
+
+    function switchToDemo() {
+      isDemoMode = true;
+      if (refreshTimer) clearInterval(refreshTimer);
+      const pill = document.getElementById('connStatusPill');
+      pill.classList.remove('live');
+      document.getElementById('connStatusText').textContent = '演示模式';
+      document.getElementById('lastUpdateTime').textContent = '本地模拟中';
+      runSimulator();
+    }
+
+    async function fetchThingSpeakData() {
+      const channelId = document.getElementById('channelIdInput').value.trim();
+      const apiKey = document.getElementById('apiKeyInput').value.trim();
+      if (!channelId) return;
+
+      let url = `https://api.thingspeak.com/channels/${encodeURIComponent(channelId)}/feeds/last.json`;
+      if (apiKey) url += `?api_key=${encodeURIComponent(apiKey)}`;
+
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+
+        const fTemp = document.getElementById('mapTemp').value;
+        const fHumi = document.getElementById('mapHumi').value;
+        const fLight = document.getElementById('mapLight').value;
+        const fSoil = document.getElementById('mapSoil').value;
+
+        const temp = parseFloat(data[fTemp]);
+        const humi = parseFloat(data[fHumi]);
+        const light = parseInt(data[fLight], 10);
+        const soil = parseFloat(data[fSoil]);
+
+        const timeStr = data.created_at
+          ? new Date(data.created_at).toLocaleTimeString('zh-CN', { hour12: false })
+          : new Date().toLocaleTimeString('zh-CN', { hour12: false });
+
+        document.getElementById('lastUpdateTime').textContent = timeStr;
+        updateDashboard({ soil, temp, humi, light });
+      } catch (err) {
+        console.error('ThingSpeak 数据拉取失败:', err);
+        document.getElementById('connStatusText').textContent = '连接异常（请检查ID/Key）';
+      }
+    }
+
+    function runSimulator() {
+      const soil = parseFloat(document.getElementById('simSoil').value);
+      const temp = parseFloat(document.getElementById('simTemp').value);
+      const humi = parseFloat(document.getElementById('simHumi').value);
+      const light = parseInt(document.getElementById('simLight').value, 10);
+      updateDashboard({ soil, temp, humi, light });
+    }
+
+    function updateDashboard({ soil, temp, humi, light }) {
+      // 1. 更新四项传感器数值卡片
+      document.getElementById('valSoil').textContent = isNaN(soil) ? '--%' : `${soil.toFixed(1)}%`;
+      document.getElementById('valTemp').textContent = isNaN(temp) ? '--°C' : `${temp.toFixed(1)}°C`;
+      document.getElementById('valHumi').textContent = isNaN(humi) ? '--%' : `${humi.toFixed(1)}%`;
+
+      if (light === 0) {
+        document.getElementById('valLight').textContent = '0 (开灯)';
+      } else if (light === 1) {
+        document.getElementById('valLight').textContent = '1 (关灯)';
+      } else {
+        document.getElementById('valLight').textContent = '--';
+      }
+
+      // 2. 更新浇水决策（仅根据土壤湿度 < 35%）
+      const needWater = !isNaN(soil) && soil < 35;
+      const waterCard = document.getElementById('waterCard');
+      const waterTag = document.getElementById('waterTag');
+      const waterHeadline = document.getElementById('waterHeadline');
+      const waterDesc = document.getElementById('waterDesc');
+      const waterHeroIcon = document.getElementById('waterHeroIcon');
+      const waterNote = document.getElementById('waterNote');
+
+      // 清除规则表高亮
+      ['waterRule0', 'waterRule1', 'waterRule2'].forEach(id => {
+        document.getElementById(id).classList.remove('active-water-row');
+      });
+
+      if (needWater) {
+        waterCard.className = 'decision-card water-needed';
+        waterTag.className = 'badge-tag tag-green';
+        waterHeadline.className = 'decision-headline headline-green';
+        waterHeadline.innerHTML = '<span>✅ 需要浇水（浇透）</span>';
+        waterDesc.textContent = `当前土壤湿度为 ${soil.toFixed(1)}%（低于 35% 阈值），请及时为植物浇透水。`;
+        waterHeroIcon.className = 'hero-icon-box icon-bg-green';
+        waterHeroIcon.innerHTML = SVG_DROP;
+
+        // 匹配参考温湿度场景高亮
+        let refText = '空气温湿度仅作环境参考';
+        if (!isNaN(temp) && !isNaN(humi)) {
+          if (temp > 25 && humi > 70) {
+            document.getElementById('waterRule0').classList.add('active-water-row');
+            refText = '当前温湿度匹配参考场景 #1';
+          } else if (temp > 25 && humi < 40) {
+            document.getElementById('waterRule1').classList.add('active-water-row');
+            refText = '当前温湿度匹配参考场景 #2';
+          } else if (temp >= 15 && temp <= 25 && humi >= 40 && humi <= 70) {
+            document.getElementById('waterRule2').classList.add('active-water-row');
+            refText = '当前温湿度匹配参考场景 #3';
+          }
         }
+        waterNote.className = 'decision-note note-green';
+        waterNote.innerHTML = `<strong>判定依据：</strong> 土壤湿度 &lt; 35%，触发核心浇水阈值（${refText}）。`;
+      } else {
+        waterCard.className = 'decision-card water-ok';
+        waterTag.className = 'badge-tag tag-slate';
+        waterHeadline.className = 'decision-headline headline-slate';
+        waterHeadline.innerHTML = '<span>🌿 暂时无需浇水</span>';
+        waterDesc.textContent = isNaN(soil)
+          ? '等待读取土壤湿度传感器数据...'
+          : `当前土壤湿度为 ${soil.toFixed(1)}%（≥ 35%），土壤水分充足，无需浇水。`;
+        waterHeroIcon.className = 'hero-icon-box icon-bg-teal';
+        waterHeroIcon.innerHTML = SVG_LEAF;
+        waterNote.className = 'decision-note note-slate';
+        waterNote.innerHTML = `<strong>判定依据：</strong> 土壤湿度 ≥ 35%，未触发浇水阈值（保持当前养护状态即可）。`;
+      }
 
-        // 自动匹配 ThingSpeak 字段名（temperature, humidity, light, soil）
-        function autoDetectFields(channelMeta) {
-            const fields = ['field1', 'field2', 'field3', 'field4'];
-            let matched = false;
-            fields.forEach(f => {
-                const name = (channelMeta[f] || '').toLowerCase();
-                if (name.includes('temp')) { appState.mapping.temp = f; matched = true; }
-                else if (name.includes('humid') && !name.includes('soil')) { appState.mapping.hum = f; matched = true; }
-                else if (name.includes('light') || name.includes('led') || name.includes('lamp')) { appState.mapping.light = f; matched = true; }
-                else if (name.includes('soil') || name.includes('moist')) { appState.mapping.soil = f; matched = true; }
-            });
-            if (matched) {
-                document.getElementById('mapTemp').value = appState.mapping.temp;
-                document.getElementById('mapHum').value = appState.mapping.hum;
-                document.getElementById('mapLight').value = appState.mapping.light;
-                document.getElementById('mapSoil').value = appState.mapping.soil;
-                saveSettings();
-            }
+      // 3. 更新补光灯状态（0 = 开灯补光，1 = 关灯）
+      const lightCard = document.getElementById('lightCard');
+      const lightTag = document.getElementById('lightTag');
+      const lightHeadline = document.getElementById('lightHeadline');
+      const lightDesc = document.getElementById('lightDesc');
+      const lightHeroIcon = document.getElementById('lightHeroIcon');
+      const lightNote = document.getElementById('lightNote');
+
+      document.getElementById('lightRuleOn').classList.remove('active-light-on-row');
+      document.getElementById('lightRuleOff').classList.remove('active-light-off-row');
+
+      if (light === 0) {
+        lightCard.className = 'decision-card light-on';
+        lightTag.className = 'badge-tag tag-amber';
+        lightHeadline.className = 'decision-headline headline-amber';
+        lightHeadline.innerHTML = '<span>💡 已开灯（补光中）</span>';
+        lightDesc.textContent = '接收到 micro:bit 信号 0：当前今日自然光照不足 10 小时（如阴雨天或冬季），已自动开启人工补光灯。';
+        lightHeroIcon.className = 'hero-icon-box icon-bg-amber';
+        lightHeroIcon.innerHTML = SVG_SUN;
+        lightNote.className = 'decision-note note-amber';
+        lightNote.innerHTML = '<strong>补光规则：</strong> 每日需保证 <strong>10 小时</strong>光照，自然光照不足时自动开灯（信号 <strong>0</strong>），光照充足时关灯（信号 <strong>1</strong>）。';
+        document.getElementById('lightRuleOn').classList.add('active-light-on-row');
+      } else {
+        lightCard.className = 'decision-card light-off';
+        lightTag.className = 'badge-tag tag-slate';
+        lightHeadline.className = 'decision-headline headline-slate';
+        lightHeadline.innerHTML = '<span>🌑 已关灯</span>';
+        lightDesc.textContent = light === 1
+          ? '接收到 micro:bit 信号 1：当前自然光照已满足每日 10 小时需求或处于熄灯时段，人工补光灯已关闭。'
+          : '等待读取 micro:bit 光照开关信号（0 = 开灯 / 1 = 关灯）...';
+        lightHeroIcon.className = 'hero-icon-box icon-bg-dark';
+        lightHeroIcon.innerHTML = SVG_MOON;
+        lightNote.className = 'decision-note note-slate';
+        lightNote.innerHTML = '<strong>补光规则：</strong> 每日需保证 <strong>10 小时</strong>光照，自然光照不足时自动开灯（信号 <strong>0</strong>），光照充足时关灯（信号 <strong>1</strong>）。';
+        if (light === 1) {
+          document.getElementById('lightRuleOff').classList.add('active-light-off-row');
         }
-
-        // 启用演示模式
-        function enableDemoMode(notify = true) {
-// ... existing code ... -->
-        // 刷新整个仪表盘界面
-        function updateDashboardUI() {
-            const { temp, hum, light, soil } = appState.data;
-
-            // 1. 更新四项传感器卡片数值
-            document.getElementById('valSoil').textContent = soil.toFixed(1);
-            document.getElementById('barSoil').style.width = `${Math.min(100, Math.max(0, soil))}%`;
-            document.getElementById('valTemp').textContent = temp.toFixed(1);
-            document.getElementById('valHum').textContent = hum.toFixed(1);
-            document.getElementById('valLight').textContent = light;
-
-            // 更新温湿度状态标签
-            const tagTemp = document.getElementById('tagTemp');
-            if (temp > 25) {
-                tagTemp.textContent = '高温 (>25°C)';
-                tagTemp.className = 'px-2 py-0.5 rounded-md bg-rose-50 text-rose-600 font-medium';
-            } else if (temp >= 15) {
-                tagTemp.textContent = '适宜 (15~25°C)';
-                tagTemp.className = 'px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-medium';
-            } else {
-                tagTemp.textContent = '偏冷 (<15°C)';
-                tagTemp.className = 'px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 font-medium';
-            }
-
-            const tagHum = document.getElementById('tagHum');
-            if (hum > 70) {
-                tagHum.textContent = '高湿 (>70%)';
-                tagHum.className = 'px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 font-medium';
-            } else if (hum >= 40) {
-                tagHum.textContent = '适中 (40~70%)';
-                tagHum.className = 'px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-medium';
-            } else {
-                tagHum.textContent = '干燥 (<40%)';
-                tagHum.className = 'px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 font-medium';
-            }
-
-            document.getElementById('valLightLabel').textContent = light === 1 ? '(ON / 开灯)' : '(OFF / 关灯)';
-            document.getElementById('valLightLabel').className = light === 1 ? 'text-sm font-bold text-amber-600' : 'text-sm font-bold text-slate-400';
-
-            // 2. 更新浇水决策大卡片 & 规则表高亮
-            const waterResult = evaluateWateringRules(soil, temp, hum);
-            const wateringCard = document.getElementById('wateringCard');
-            const wateringTitle = document.getElementById('wateringTitle');
-            const wateringSubtitle = document.getElementById('wateringSubtitle');
-            const wateringIconBg = document.getElementById('wateringIconBg');
-            const wateringReasonBox = document.getElementById('wateringReasonBox');
-            // 清除表格高亮（仅 3 行参考规则）
-            [1, 2, 3].forEach(idx => {
-                const row = document.getElementById(`ruleRow${idx}`);
-                if (row) row.className = 'transition-colors hover:bg-slate-50';
-            });
-
-            if (waterResult.needWater) {
-                wateringCard.className = 'bg-white rounded-3xl p-6 sm:p-7 border-2 border-emerald-500 water-glow transition-all duration-300 flex flex-col justify-between relative overflow-hidden';
-                wateringTitle.textContent = '✅ 需要浇水（浇透）';
-                wateringTitle.className = 'text-2xl sm:text-3xl font-extrabold text-emerald-700 tracking-tight';
-                wateringSubtitle.textContent = '检测到土壤湿度低于 35%，请及时为植物浇透水。';
-                wateringIconBg.className = 'w-16 h-16 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-lg';
-                wateringReasonBox.className = 'mt-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-start space-x-3';
-                wateringRuleDetail.textContent = waterResult.desc;
-
-                // 若当前温湿度恰好匹配某一行参考场景，则高亮该行
-                if (waterResult.ruleIndex > 0) {
-                    const activeRow = document.getElementById(`ruleRow${waterResult.ruleIndex}`);
-                    if (activeRow) {
-                        activeRow.className = 'bg-emerald-50/90 font-semibold text-emerald-900 ring-1 ring-inset ring-emerald-300';
-                    }
-                }
-            } else {
-                wateringCard.className = 'bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/90 transition-all duration-300 flex flex-col justify-between relative overflow-hidden';
-                wateringTitle.textContent = '🌿 暂时无需浇水';
-                wateringTitle.className = 'text-2xl sm:text-3xl font-extrabold text-slate-700 tracking-tight';
-                wateringSubtitle.textContent = '当前土壤水分与温湿度平衡良好，请继续保持观察。';
-                wateringIconBg.className = 'w-16 h-16 rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center shrink-0';
-                wateringReasonBox.className = 'mt-6 p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start space-x-3';
-                wateringRuleDetail.textContent = waterResult.desc;
-            }
-
-            // 3. 更新补光灯大卡片
-            const lightCard = document.getElementById('lightCard');
-            const lightBadge = document.getElementById('lightBadge');
-            const lightTitle = document.getElementById('lightTitle');
-            const lightIconBg = document.getElementById('lightIconBg');
-
-            if (light === 1) {
-                lightCard.className = 'bg-gradient-to-br from-amber-50/60 via-white to-white rounded-3xl p-6 sm:p-7 border-2 border-amber-400 lamp-glow transition-all duration-300 flex flex-col justify-between relative overflow-hidden';
-            // 3. 更新补光灯大卡片（严格依据 1=开灯 / 0=关灯 信号与每日 10 小时光照策略）
-            const lightCard = document.getElementById('lightCard');
-            const lightBadge = document.getElementById('lightBadge');
-            const lightTitle = document.getElementById('lightTitle');
-            const lightSubtitle = document.getElementById('lightSubtitle');
-            const lightIconBg = document.getElementById('lightIconBg');
-            const lightRuleBox = document.getElementById('lightRuleBox');
-            const lightRuleIcon = document.getElementById('lightRuleIcon');
-
-            if (light === 1) {
-                lightCard.className = 'bg-gradient-to-br from-amber-50/70 via-white to-white rounded-3xl p-6 sm:p-7 border-2 border-amber-400 lamp-glow transition-all duration-300 flex flex-col justify-between relative overflow-hidden';
-                lightBadge.className = 'inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 mb-3';
-                lightTitle.textContent = '💡 已开灯（补光中）';
-                lightTitle.className = 'text-2xl sm:text-3xl font-extrabold text-amber-600 tracking-tight';
-                lightSubtitle.textContent = '接收到 micro:bit 信号 1：当前今日自然光照不足 10 小时（如阴雨天或冬季），已自动开启人工补光灯。';
-                lightIconBg.className = 'w-16 h-16 rounded-2xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-lg';
-                lightRuleBox.className = 'mt-6 p-4 rounded-2xl bg-amber-50/90 border border-amber-200/80 flex items-start space-x-3';
-                lightRuleIcon.className = 'w-5 h-5 text-amber-600 shrink-0 mt-0.5';
-            } else {
-                lightCard.className = 'bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/90 transition-all duration-300 flex flex-col justify-between relative overflow-hidden';
-                lightBadge.className = 'inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 mb-3';
-                lightTitle.textContent = '🌑 已关灯';
-                lightTitle.className = 'text-2xl sm:text-3xl font-extrabold text-slate-700 tracking-tight';
-                lightSubtitle.textContent = '接收到 micro:bit 信号 0：当前植物已获得充足自然光照（满足每日 10 小时目标）或处于熄灯时段，无需补光。';
-                lightIconBg.className = 'w-16 h-16 rounded-2xl bg-slate-800 text-slate-300 flex items-center justify-center shrink-0';
-                lightRuleBox.className = 'mt-6 p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start space-x-3';
-                lightRuleIcon.className = 'w-5 h-5 text-slate-500 shrink-0 mt-0.5';
-            }
-        }
-
-        // 本地模拟器交互控制
-        function handleSimulatorInput() {
-            const soil = parseFloat(document.getElementById('simSoil').value);
-            const temp = parseFloat(document.getElementById('simTemp').value);
-            const hum = parseFloat(document.getElementById('simHum').value);
-
-            document.getElementById('simSoilText').textContent = `${soil}%`;
-            document.getElementById('simTempText').textContent = `${temp.toFixed(1)}°C`;
-            document.getElementById('simHumText').textContent = `${hum}%`;
-
-            appState.data.soil = soil;
-            appState.data.temp = temp;
-            appState.data.hum = hum;
-
-            if (appState.mode === 'live') {
-                appState.mode = 'demo';
-                updateConnectionBadge('demo', '本地模拟调试中');
-            }
-            updateTimestamp();
-            updateDashboardUI();
-        }
-
-        function setSimLight(val) {
-            appState.data.light = val;
-            const btn1 = document.getElementById('btnSimLight1');
-            const btn0 = document.getElementById('btnSimLight0');
-
-            if (val === 1) {
-                btn1.className = 'px-3 py-1 rounded-lg text-xs font-bold bg-amber-500 text-white shadow-sm transition';
-                btn0.className = 'px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
-            } else {
-                btn1.className = 'px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
-                btn0.className = 'px-3 py-1 rounded-lg text-xs font-bold bg-slate-800 text-white shadow-sm transition';
-            }
-            handleSimulatorInput();
-        }
-
-        function applyPreset(soil, temp, hum, light) {
-            document.getElementById('simSoil').value = soil;
-            document.getElementById('simTemp').value = temp;
-            document.getElementById('simHum').value = hum;
-            setSimLight(light);
-        }
-
-        function syncSimulatorWithData() {
-            document.getElementById('simSoil').value = appState.data.soil;
-            document.getElementById('simTemp').value = appState.data.temp;
-            document.getElementById('simHum').value = appState.data.hum;
-            document.getElementById('simSoilText').textContent = `${appState.data.soil}%`;
-            document.getElementById('simTempText').textContent = `${appState.data.temp.toFixed(1)}°C`;
-            document.getElementById('simHumText').textContent = `${appState.data.hum}%`;
-
-            const btn1 = document.getElementById('btnSimLight1');
-            const btn0 = document.getElementById('btnSimLight0');
-            if (appState.data.light === 1) {
-                btn1.className = 'px-3 py-1 rounded-lg text-xs font-bold bg-amber-500 text-white shadow-sm transition';
-                btn0.className = 'px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
-            } else {
-                btn1.className = 'px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
-                btn0.className = 'px-3 py-1 rounded-lg text-xs font-bold bg-slate-800 text-white shadow-sm transition';
-            }
-        }
-    </script>
+      }
+    }
+  </script>
 </body>
 </html>
