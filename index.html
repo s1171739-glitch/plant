@@ -673,7 +673,6 @@
   <!-- 顶部导航 -->
   <header class="navbar">
     <div class="brand">
-      <!-- 替换红框1：高清植物嫩芽SVG图标 -->
       <div class="brand-logo" aria-label="植物监控徽标">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M7 20h10"/>
@@ -691,7 +690,7 @@
     <div class="nav-actions">
       <div id="connStatusPill" class="status-pill">
         <span class="dot"></span>
-        <span id="connStatusText">演示模式</span>
+        <span id="connStatusText">正在连接...</span>
       </div>
       <button class="btn-outline" onclick="toggleConfigPanel()">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -727,7 +726,7 @@
       <div class="config-form">
         <div class="form-group">
           <label>Channel ID <span>*</span></label>
-          <input id="channelIdInput" class="input-box" type="text" placeholder="例如: 2489123" />
+          <input id="channelIdInput" class="input-box" type="text" value="3581396" placeholder="例如: 3581396" />
         </div>
         <div class="form-group">
           <label>Read API Key <small>(公开频道可留空)</small></label>
@@ -752,7 +751,7 @@
         </button>
       </div>
 
-      <!-- 自定义字段映射 -->
+      <!-- 自定义字段映射（已默认匹配你的 ThingSpeak 频道顺序） -->
       <div id="fieldMapper" class="field-mapper">
         <div class="form-group">
           <label>Temperature (温度)</label>
@@ -773,8 +772,8 @@
           </select>
         </div>
         <div class="form-group">
-          <label>Light (光照开关 0/1)</label>
-          <select id="mapLight" onchange="saveFieldMapping()">
+          <label>Soil Moisture (土壤湿度)</label>
+          <select id="mapSoil" onchange="saveFieldMapping()">
             <option value="field1">Field 1</option>
             <option value="field2">Field 2</option>
             <option value="field3" selected>Field 3</option>
@@ -782,8 +781,8 @@
           </select>
         </div>
         <div class="form-group">
-          <label>Soil Moisture (土壤湿度)</label>
-          <select id="mapSoil" onchange="saveFieldMapping()">
+          <label>Light (光照开关 1开/0关)</label>
+          <select id="mapLight" onchange="saveFieldMapping()">
             <option value="field1">Field 1</option>
             <option value="field2">Field 2</option>
             <option value="field3">Field 3</option>
@@ -805,7 +804,6 @@
             </div>
             <p id="waterDesc" class="decision-desc">当前土壤湿度低于 35%，满足浇水条件，请及时为植物浇透水。</p>
           </div>
-          <!-- 替换红框2：高清动态水滴/绿叶 SVG 图标 -->
           <div id="waterHeroIcon" class="hero-icon-box icon-bg-green">
             <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
@@ -817,26 +815,24 @@
         </div>
       </div>
 
-      <!-- 右侧：补光灯判定卡片（0=开灯，1=关灯） -->
-      <div id="lightCard" class="decision-card light-on">
+      <!-- 右侧：补光灯判定卡片（1=开灯，0=关灯） -->
+      <div id="lightCard" class="decision-card light-off">
         <div class="decision-top">
           <div>
-            <span id="lightTag" class="badge-tag tag-amber">LED 植物补光系统 · micro:bit 联动</span>
-            <div id="lightHeadline" class="decision-headline headline-amber">
-              <span>💡 已开灯（补光中）</span>
+            <span id="lightTag" class="badge-tag tag-slate">LED 植物补光系统 · micro:bit 联动</span>
+            <div id="lightHeadline" class="decision-headline headline-slate">
+              <span>🌑 已关灯</span>
             </div>
-            <p id="lightDesc" class="decision-desc">接收到 micro:bit 信号 0：当前今日自然光照不足 10 小时（如阴雨天或冬季），已自动开启人工补光灯。</p>
+            <p id="lightDesc" class="decision-desc">接收到 micro:bit 信号 0：当前自然光照已满足每日 10 小时需求或处于熄灯时段，人工补光灯已关闭。</p>
           </div>
-          <!-- 替换红框3：高清太阳/月亮 SVG 图标 -->
-          <div id="lightHeroIcon" class="hero-icon-box icon-bg-amber">
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="4"/>
-              <path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          <div id="lightHeroIcon" class="hero-icon-box icon-bg-dark">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
             </svg>
           </div>
         </div>
-        <div id="lightNote" class="decision-note note-amber">
-          <strong>补光规则：</strong> 每日需保证 <strong>10 小时</strong>光照，自然光照不足时自动开灯（信号 <strong>0</strong>），光照充足时关灯（信号 <strong>1</strong>）。
+        <div id="lightNote" class="decision-note note-slate">
+          <strong>补光规则：</strong> 每日需保证 <strong>10 小时</strong>光照，自然光照不足时自动开灯（信号 <strong>1</strong>），光照充足时关灯（信号 <strong>0</strong>）。
         </div>
       </div>
     </section>
@@ -846,7 +842,7 @@
       <div class="sensor-card">
         <div class="sensor-info">
           <div class="s-label">土壤湿度 (Soil Moisture)</div>
-          <div id="valSoil" class="s-val">28.0%</div>
+          <div id="valSoil" class="s-val">--%</div>
           <div class="s-sub">决定浇水（&lt;35% 浇透）</div>
         </div>
         <div class="sensor-badge-icon" style="background:#ecfdf5; color:#059669;">
@@ -859,8 +855,8 @@
       <div class="sensor-card">
         <div class="sensor-info">
           <div class="s-label">光照信号 (Light)</div>
-          <div id="valLight" class="s-val">0 (开灯)</div>
-          <div class="s-sub">0 = 开灯补光 / 1 = 关灯</div>
+          <div id="valLight" class="s-val">--</div>
+          <div class="s-sub">1 = 开灯补光 / 0 = 关灯</div>
         </div>
         <div class="sensor-badge-icon" style="background:#fffbeb; color:#d97706;">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -872,7 +868,7 @@
       <div class="sensor-card">
         <div class="sensor-info">
           <div class="s-label">空气温度 (Temperature)</div>
-          <div id="valTemp" class="s-val">26.5°C</div>
+          <div id="valTemp" class="s-val">--°C</div>
           <div class="s-sub">环境参考指标</div>
         </div>
         <div class="sensor-badge-icon" style="background:#fef2f2; color:#dc2626;">
@@ -885,7 +881,7 @@
       <div class="sensor-card">
         <div class="sensor-info">
           <div class="s-label">空气湿度 (Humidity)</div>
-          <div id="valHumi" class="s-val">36.0%</div>
+          <div id="valHumi" class="s-val">--%</div>
           <div class="s-sub">环境参考指标</div>
         </div>
         <div class="sensor-badge-icon" style="background:#eff6ff; color:#2563eb;">
@@ -941,7 +937,7 @@
         </table>
       </div>
 
-      <!-- 表格2：人工补光灯判定逻辑表（0开灯 / 1关灯） -->
+      <!-- 表格2：人工补光灯判定逻辑表（1开灯 / 0关灯） -->
       <div class="table-card">
         <div class="table-header">
           <div class="table-title">
@@ -962,12 +958,12 @@
           </thead>
           <tbody>
             <tr id="lightRuleOn">
-              <td><strong>0</strong></td>
+              <td><strong>1</strong></td>
               <td>阴雨天 / 冬季（日照 &lt; 10小时）</td>
               <td>💡 已开灯（补光中）</td>
             </tr>
             <tr id="lightRuleOff">
-              <td><strong>1</strong></td>
+              <td><strong>0</strong></td>
               <td>自然光照充足（日照 ≥ 10小时）</td>
               <td>🌑 已关灯</td>
             </tr>
@@ -976,7 +972,7 @@
       </div>
     </section>
 
-    <!-- 本地模拟器（方便无硬件时测试状态切换） -->
+    <!-- 本地模拟器 -->
     <section class="simulator-bar">
       <div style="font-size:13px; font-weight:700; color:#475569; display:flex; align-items:center; gap:6px;">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -985,13 +981,13 @@
         本地测试模拟器：
       </div>
       <div class="sim-controls">
-        <label>土壤湿度(%): <input id="simSoil" type="number" value="28" min="0" max="100" onchange="runSimulator()"></label>
-        <label>温度(°C): <input id="simTemp" type="number" value="26.5" step="0.5" onchange="runSimulator()"></label>
-        <label>空气湿度(%): <input id="simHumi" type="number" value="36" min="0" max="100" onchange="runSimulator()"></label>
+        <label>土壤湿度(%): <input id="simSoil" type="number" value="15" min="0" max="100" onchange="runSimulator()"></label>
+        <label>温度(°C): <input id="simTemp" type="number" value="21.0" step="0.5" onchange="runSimulator()"></label>
+        <label>空气湿度(%): <input id="simHumi" type="number" value="64" min="0" max="100" onchange="runSimulator()"></label>
         <label>Light信号:
           <select id="simLight" onchange="runSimulator()">
-            <option value="0" selected>0（开灯补光）</option>
-            <option value="1">1（关灯）</option>
+            <option value="1">1（开灯补光）</option>
+            <option value="0" selected>0（关灯）</option>
           </select>
         </label>
       </div>
@@ -1000,35 +996,35 @@
 
   <footer>
     <span>智能植物养护监控系统 · 基于 ThingSpeak API 实时数据驱动</span>
-    <span>补光规则：每日需保证 10 小时光照（信号 0 = 开灯补光 / 信号 1 = 关灯）</span>
+    <span>补光规则：每日需保证 10 小时光照（信号 1 = 开灯补光 / 信号 0 = 关灯）</span>
   </footer>
 
   <script>
-    // SVG 图标常量（内联矢量，永不丢失）
     const SVG_DROP = `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>`;
     const SVG_LEAF = `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>`;
     const SVG_SUN = `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`;
     const SVG_MOON = `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`;
 
     let refreshTimer = null;
-    let isDemoMode = true;
+    let isDemoMode = false;
 
-    // 初始化读取本地保存的设置
     window.addEventListener('DOMContentLoaded', () => {
-      const savedId = localStorage.getItem('ts_channel_id') || '';
-      const savedKey = localStorage.getItem('ts_read_key') || '';
-      const savedMap = JSON.parse(localStorage.getItem('ts_field_map') || 'null');
+      // 默认使用你的 Channel ID 3581396 与正确的字段映射（Field 3 土壤湿度，Field 4 光照）
+      const savedId = localStorage.getItem('ts_channel_id_v2') || '3581396';
+      const savedKey = localStorage.getItem('ts_read_key_v2') || '';
+      const savedMap = JSON.parse(localStorage.getItem('ts_field_map_v2') || 'null');
 
       if (savedMap) {
         document.getElementById('mapTemp').value = savedMap.temp || 'field1';
         document.getElementById('mapHumi').value = savedMap.humi || 'field2';
-        document.getElementById('mapLight').value = savedMap.light || 'field3';
-        document.getElementById('mapSoil').value = savedMap.soil || 'field4';
+        document.getElementById('mapSoil').value = savedMap.soil || 'field3';
+        document.getElementById('mapLight').value = savedMap.light || 'field4';
       }
 
+      document.getElementById('channelIdInput').value = savedId;
+      document.getElementById('apiKeyInput').value = savedKey;
+
       if (savedId) {
-        document.getElementById('channelIdInput').value = savedId;
-        document.getElementById('apiKeyInput').value = savedKey;
         connectThingSpeak();
       } else {
         runSimulator();
@@ -1048,10 +1044,10 @@
       const map = {
         temp: document.getElementById('mapTemp').value,
         humi: document.getElementById('mapHumi').value,
-        light: document.getElementById('mapLight').value,
-        soil: document.getElementById('mapSoil').value
+        soil: document.getElementById('mapSoil').value,
+        light: document.getElementById('mapLight').value
       };
-      localStorage.setItem('ts_field_map', JSON.stringify(map));
+      localStorage.setItem('ts_field_map_v2', JSON.stringify(map));
       if (!isDemoMode) fetchThingSpeakData();
     }
 
@@ -1064,8 +1060,8 @@
         return;
       }
 
-      localStorage.setItem('ts_channel_id', channelId);
-      localStorage.setItem('ts_read_key', apiKey);
+      localStorage.setItem('ts_channel_id_v2', channelId);
+      localStorage.setItem('ts_read_key_v2', apiKey);
       isDemoMode = false;
 
       const pill = document.getElementById('connStatusPill');
@@ -1102,13 +1098,13 @@
 
         const fTemp = document.getElementById('mapTemp').value;
         const fHumi = document.getElementById('mapHumi').value;
-        const fLight = document.getElementById('mapLight').value;
         const fSoil = document.getElementById('mapSoil').value;
+        const fLight = document.getElementById('mapLight').value;
 
         const temp = parseFloat(data[fTemp]);
         const humi = parseFloat(data[fHumi]);
-        const light = parseInt(data[fLight], 10);
         const soil = parseFloat(data[fSoil]);
+        const light = parseInt(data[fLight], 10);
 
         const timeStr = data.created_at
           ? new Date(data.created_at).toLocaleTimeString('zh-CN', { hour12: false })
@@ -1136,10 +1132,10 @@
       document.getElementById('valTemp').textContent = isNaN(temp) ? '--°C' : `${temp.toFixed(1)}°C`;
       document.getElementById('valHumi').textContent = isNaN(humi) ? '--%' : `${humi.toFixed(1)}%`;
 
-      if (light === 0) {
-        document.getElementById('valLight').textContent = '0 (开灯)';
-      } else if (light === 1) {
-        document.getElementById('valLight').textContent = '1 (关灯)';
+      if (light === 1) {
+        document.getElementById('valLight').textContent = '1 (开灯)';
+      } else if (light === 0) {
+        document.getElementById('valLight').textContent = '0 (关灯)';
       } else {
         document.getElementById('valLight').textContent = '--';
       }
@@ -1153,7 +1149,6 @@
       const waterHeroIcon = document.getElementById('waterHeroIcon');
       const waterNote = document.getElementById('waterNote');
 
-      // 清除规则表高亮
       ['waterRule0', 'waterRule1', 'waterRule2'].forEach(id => {
         document.getElementById(id).classList.remove('active-water-row');
       });
@@ -1167,7 +1162,6 @@
         waterHeroIcon.className = 'hero-icon-box icon-bg-green';
         waterHeroIcon.innerHTML = SVG_DROP;
 
-        // 匹配参考温湿度场景高亮
         let refText = '空气温湿度仅作环境参考';
         if (!isNaN(temp) && !isNaN(humi)) {
           if (temp > 25 && humi > 70) {
@@ -1197,7 +1191,7 @@
         waterNote.innerHTML = `<strong>判定依据：</strong> 土壤湿度 ≥ 35%，未触发浇水阈值（保持当前养护状态即可）。`;
       }
 
-      // 3. 更新补光灯状态（0 = 开灯补光，1 = 关灯）
+      // 3. 更新补光灯状态（1 = 开灯补光，0 = 关灯）
       const lightCard = document.getElementById('lightCard');
       const lightTag = document.getElementById('lightTag');
       const lightHeadline = document.getElementById('lightHeadline');
@@ -1208,30 +1202,30 @@
       document.getElementById('lightRuleOn').classList.remove('active-light-on-row');
       document.getElementById('lightRuleOff').classList.remove('active-light-off-row');
 
-      if (light === 0) {
+      if (light === 1) {
         lightCard.className = 'decision-card light-on';
         lightTag.className = 'badge-tag tag-amber';
         lightHeadline.className = 'decision-headline headline-amber';
         lightHeadline.innerHTML = '<span>💡 已开灯（补光中）</span>';
-        lightDesc.textContent = '接收到 micro:bit 信号 0：当前今日自然光照不足 10 小时（如阴雨天或冬季），已自动开启人工补光灯。';
+        lightDesc.textContent = '接收到 micro:bit 信号 1：当前今日自然光照不足 10 小时（如阴雨天或冬季），已自动开启人工补光灯。';
         lightHeroIcon.className = 'hero-icon-box icon-bg-amber';
         lightHeroIcon.innerHTML = SVG_SUN;
         lightNote.className = 'decision-note note-amber';
-        lightNote.innerHTML = '<strong>补光规则：</strong> 每日需保证 <strong>10 小时</strong>光照，自然光照不足时自动开灯（信号 <strong>0</strong>），光照充足时关灯（信号 <strong>1</strong>）。';
+        lightNote.innerHTML = '<strong>补光规则：</strong> 每日需保证 <strong>10 小时</strong>光照，自然光照不足时自动开灯（信号 <strong>1</strong>），光照充足时关灯（信号 <strong>0</strong>）。';
         document.getElementById('lightRuleOn').classList.add('active-light-on-row');
       } else {
         lightCard.className = 'decision-card light-off';
         lightTag.className = 'badge-tag tag-slate';
         lightHeadline.className = 'decision-headline headline-slate';
         lightHeadline.innerHTML = '<span>🌑 已关灯</span>';
-        lightDesc.textContent = light === 1
-          ? '接收到 micro:bit 信号 1：当前自然光照已满足每日 10 小时需求或处于熄灯时段，人工补光灯已关闭。'
-          : '等待读取 micro:bit 光照开关信号（0 = 开灯 / 1 = 关灯）...';
+        lightDesc.textContent = light === 0
+          ? '接收到 micro:bit 信号 0：当前自然光照已满足每日 10 小时需求或处于熄灯时段，人工补光灯已关闭。'
+          : '等待读取 micro:bit 光照开关信号（1 = 开灯 / 0 = 关灯）...';
         lightHeroIcon.className = 'hero-icon-box icon-bg-dark';
         lightHeroIcon.innerHTML = SVG_MOON;
         lightNote.className = 'decision-note note-slate';
-        lightNote.innerHTML = '<strong>补光规则：</strong> 每日需保证 <strong>10 小时</strong>光照，自然光照不足时自动开灯（信号 <strong>0</strong>），光照充足时关灯（信号 <strong>1</strong>）。';
-        if (light === 1) {
+        lightNote.innerHTML = '<strong>补光规则：</strong> 每日需保证 <strong>10 小时</strong>光照，自然光照不足时自动开灯（信号 <strong>1</strong>），光照充足时关灯（信号 <strong>0</strong>）。';
+        if (light === 0) {
           document.getElementById('lightRuleOff').classList.add('active-light-off-row');
         }
       }
